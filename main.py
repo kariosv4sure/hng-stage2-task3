@@ -1,3 +1,5 @@
+import os
+import uvicorn
 import uuid
 from contextlib import asynccontextmanager
 from typing import Union, Optional
@@ -370,3 +372,8 @@ async def root():
 async def health():
     return {"status": "healthy"}
 
+# Check if this is already at the bottom of main.py
+# If not, add it:
+if __name__ == "__main__":
+    port = int(os.getenv("PORT", 8000))
+    uvicorn.run(app, host="0.0.0.0", port=port)
