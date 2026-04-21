@@ -2,9 +2,9 @@ import os
 import time
 import uuid
 from datetime import datetime, timezone
-from typing import Optional, List, Literal
+from typing import Optional, List
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, validator
 from sqlalchemy import Column, String, Float, Integer, DateTime, UniqueConstraint, Index, CheckConstraint
 from sqlalchemy.sql import func
 
@@ -58,46 +58,14 @@ class ProfileModel(Base):
 class CreateProfileRequest(BaseModel):
     name: str
 
-    @field_validator('name')
-    @classmethod
-    def validate_name(cls, v: str) -> str:
+    @validator('name')
+    def validate_name(cls, v):
         if not v or not v.strip():
             raise ValueError("Name cannot be empty")
         return v.strip().lower()
 
 
 class ProfileResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: str
-    name: str
-    gender: Literal["male", "female"]
-    gender_probability: float
-    age: int
-    age_group: Literal["child", "teenager", "adult", "senior"]
-    country_id: str
-    country_name: str
-    country_probability: float
-    created_at: datetime
-
-    @field_validator('gender_probability', 'country_probability')
-    @classmethod
-    def validate_probability(cls, v: float) -> float:
-        if not 0 <= v <= 1:
-            raise ValueError("Probability must be between 0 and 1")
-        return v
-
-    @field_validator('age')
-    @classmethod
-    def validate_age(cls, v: int) -> int:
-        if v < 0:
-            raise ValueError("Age cannot be negative")
-        return v
-
-
-class ProfileSummaryResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
     id: str
     name: str
     gender: str
@@ -108,6 +76,37 @@ class ProfileSummaryResponse(BaseModel):
     country_name: str
     country_probability: float
     created_at: datetime
+
+    class Config:
+        orm_mode = True
+
+    @validator('gender_probability', 'country_probability')
+    def validate_probability(cls, v):
+        if not 0 <= v <= 1:
+            raise ValueError("Probability must be between 0 and 1")
+        return v
+
+    @validator('age')
+    def validate_age(cls, v):
+        if v < 0:
+            raise ValueError("Age cannot be negative")
+        return v
+
+
+class ProfileSummaryResponse(BaseModel):
+    id: str
+    name: str
+    gender: str
+    gender_probability: float
+    age: int
+    age_group: str
+    country_id: str
+    country_name: str
+    country_probability: float
+    created_at: datetime
+
+    class Config:
+        orm_mode = True
 
 
 class PaginatedListResponse(BaseModel):
