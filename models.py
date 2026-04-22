@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Optional, List
 
-from pydantic import BaseModel, validator
+from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import Column, String, Float, Integer, DateTime, UniqueConstraint, Index, CheckConstraint
 from sqlalchemy.sql import func
 
@@ -12,10 +12,7 @@ from config import Base
 
 
 def generate_uuid7() -> str:
-    """
-    Generate RFC 9562 compliant UUID v7.
-    Uses os.urandom for cryptographically secure randomness.
-    """
+    """Generate RFC 9562 compliant UUID v7."""
     timestamp_ms = int(time.time() * 1000)
     random_bytes = bytearray(os.urandom(10))
 
@@ -58,14 +55,17 @@ class ProfileModel(Base):
 class CreateProfileRequest(BaseModel):
     name: str
 
-    @validator('name')
-    def validate_name(cls, v):
+    @field_validator('name')
+    @classmethod
+    def validate_name(cls, v: str) -> str:
         if not v or not v.strip():
             raise ValueError("Name cannot be empty")
         return v.strip().lower()
 
 
 class ProfileResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
     name: str
     gender: str
@@ -77,23 +77,24 @@ class ProfileResponse(BaseModel):
     country_probability: float
     created_at: datetime
 
-    class Config:
-        orm_mode = True
-
-    @validator('gender_probability', 'country_probability')
-    def validate_probability(cls, v):
+    @field_validator('gender_probability', 'country_probability')
+    @classmethod
+    def validate_probability(cls, v: float) -> float:
         if not 0 <= v <= 1:
             raise ValueError("Probability must be between 0 and 1")
         return v
 
-    @validator('age')
-    def validate_age(cls, v):
+    @field_validator('age')
+    @classmethod
+    def validate_age(cls, v: int) -> int:
         if v < 0:
             raise ValueError("Age cannot be negative")
         return v
 
 
 class ProfileSummaryResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
     name: str
     gender: str
@@ -104,9 +105,6 @@ class ProfileSummaryResponse(BaseModel):
     country_name: str
     country_probability: float
     created_at: datetime
-
-    class Config:
-        orm_mode = True
 
 
 class PaginatedListResponse(BaseModel):
@@ -155,7 +153,7 @@ def utc_now() -> datetime:
 
 
 def validate_uuid7(uuid_str: str) -> bool:
-    """Validate that string matches UUID format (basic validation)."""
+    """Validate that string matches UUID format."""
     try:
         uuid.UUID(uuid_str)
         return True
